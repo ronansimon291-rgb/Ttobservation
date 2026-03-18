@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TT Observe">
+<title>TT Observe</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap');
+
+:root {
+–bg: #080c10;
+–surface: #0f1520;
+–card: #141e2e;
+–border: #1e2d45;
+–p1: #38bdf8;
+–p1d: #0369a1;
+–p2: #4ade80;
+–p2d: #15803d;
+–accent: #f59e0b;
+–danger: #f43f5e;
+–text: #e2e8f0;
+–muted: #475569;
+–soft: #94a3b8;
+–green-table: #1a4731;
+–radius: 14px;
+–safe-top: env(safe-area-inset-top, 0px);
+–safe-bot: env(safe-area-inset-bottom, 0px);
+}
+
+- { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+
+html, body {
+width:100%; height:100%;
+background: var(–bg);
+color: var(–text);
+font-family: ‘Rajdhani’, sans-serif;
+overflow: hidden;
+touch-action: manipulation;
+}
+
+#app {
+width: 100vw; height: 100vh;
+display: flex; flex-direction: column;
+padding-top: var(–safe-top);
+padding-bottom: var(–safe-bot);
+}
+
+.screen { display:none; flex-direction:column; height:100%; overflow:hidden; }
+.screen.active { display:flex; }
+
+/* TOPBAR */
+.topbar {
+display:flex; align-items:center; justify-content:space-between;
+padding: 12px 20px;
+background: var(–surface);
+border-bottom: 1px solid var(–border);
+flex-shrink: 0; gap: 12px;
+}
+.topbar-title { font-size:1rem; font-weight:600; letter-spacing:3px; text-transform:uppercase; color:var(–soft); }
+.back-btn {
+width:44px; height:44px; border:1.5px solid var(–border); border-radius:50%;
+background:var(–card); color:var(–p1); font-size:1.3rem;
+display:flex; align-items:center; justify-content:center;
+cursor:pointer; flex-shrink:0; transition:all .15s; -webkit-user-select:none;
+}
+.back-btn:active { background:var(–p1); color:var(–bg); transform:scale(.93); }
+
+/* CONTENT */
+.content { flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:16px; }
+
+/* ═══ SCREEN 1 ═══ */
+.players-strip { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px; }
+.player-card {
+background:var(–card); border:2px solid var(–border); border-radius:var(–radius);
+padding:14px 16px; display:flex; align-items:center; gap:12px;
+}
+.player-card.p1 { border-color:var(–p1d); }
+.player-card.p2 { border-color:var(–p2d); }
+.player-orb { width:28px; height:28px; border-radius:50%; flex-shrink:0; }
+.player-orb.p1 { background:radial-gradient(circle at 35% 30%, #bae6fd, var(–p1), var(–p1d)); }
+.player-orb.p2 { background:radial-gradient(circle at 35% 30%, #bbf7d0, var(–p2), var(–p2d)); }
+.player-name { font-size:1.1rem; font-weight:700; letter-spacing:1px; }
+.player-name.p1 { color:var(–p1); }
+.player-name.p2 { color:var(–p2); }
+.edit-name-btn {
+margin-left:auto; background:transparent; border:none;
+color:var(–muted); font-size:1rem; cursor:pointer; padding:4px;
+}
+
+.score-hero {
+background:var(–card); border:1px solid var(–border); border-radius:var(–radius);
+padding:20px; text-align:center; margin-bottom:16px; position:relative; overflow:hidden;
+}
+.score-hero::before {
+content:’’; position:absolute; inset:0;
+background:radial-gradient(ellipse at 50% 0%, rgba(56,189,248,.05), transparent 60%);
+}
+.score-label { font-size:.65rem; letter-spacing:4px; text-transform:uppercase; color:var(–muted); margin-bottom:10px; }
+.score-row { display:flex; align-items:center; justify-content:center; gap:20px; }
+.score-num { font-family:‘Share Tech Mono’,monospace; font-size:5rem; line-height:1; text-shadow:0 0 30px currentColor; }
+.score-num.p1 { color:var(–p1); }
+.score-num.p2 { color:var(–p2); }
+.score-sep { font-size:3rem; color:var(–muted); font-family:‘Share Tech Mono’,monospace; }
+
+.point-btns { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:16px; }
+.point-btn {
+padding:28px 16px; border:2px solid; border-radius:var(–radius);
+background:var(–card);
+font-family:‘Rajdhani’,sans-serif; font-size:1.15rem; font-weight:700;
+letter-spacing:1.5px; text-transform:uppercase; cursor:pointer;
+transition:all .12s; display:flex; flex-direction:column; align-items:center; gap:6px;
+-webkit-user-select:none;
+}
+.point-btn .emoji { font-size:1.8rem; }
+.point-btn.p1 { border-color:var(–p1); color:var(–p1); }
+.point-btn.p2 { border-color:var(–p2); color:var(–p2); }
+.point-btn.p1:active { background:var(–p1); color:var(–bg); transform:scale(.96); }
+.point-btn.p2:active { background:var(–p2); color:var(–bg); transform:scale(.96); }
+.point-btn small { font-size:.75rem; font-weight:400; opacity:.8; }
+
+.action-bar {
+display:flex; gap:10px; padding:12px 16px;
+border-top:1px solid var(–border); background:var(–surface); flex-shrink:0;
+}
+.action-btn {
+flex:1; padding:16px; border:none; border-radius:12px;
+font-family:‘Rajdhani’,sans-serif; font-size:.95rem; font-weight:700;
+letter-spacing:2px; text-transform:uppercase; cursor:pointer; transition:all .15s;
+-webkit-user-select:none;
+}
+.action-btn:active { transform:scale(.96); }
+.btn-stats { background:#1e3a5f; color:var(–p1); border:1.5px solid var(–p1d); }
+.btn-end   { background:#3b1024; color:var(–danger); border:1.5px solid #7f1d33; }
+
+/* ═══ SCREEN 2 — SAISIR ═══ */
+.saisir-player-tag { font-size:1.2rem; font-weight:700; letter-spacing:2px; }
+
+@media (orientation:landscape) {
+.saisir-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px; align-items:start; }
+}
+@media (orientation:portrait) {
+.saisir-grid { display:flex; flex-direction:column; gap:12px; }
+}
+
+.group-card { background:var(–card); border:1px solid var(–border); border-radius:var(–radius); padding:14px; }
+.group-title { font-size:.62rem; letter-spacing:3px; text-transform:uppercase; color:var(–muted); margin-bottom:10px; }
+.tog-row { display:flex; flex-wrap:wrap; gap:8px; }
+.sub-sep {
+width:100%; font-size:.58rem; letter-spacing:2px; text-transform:uppercase;
+color:var(–muted); margin:8px 0 4px; border-top:1px solid var(–border); padding-top:8px;
+}
+
+.tog {
+padding:11px 16px; border:1.5px solid var(–border); border-radius:8px;
+background:var(–surface); color:var(–text);
+font-family:‘Rajdhani’,sans-serif; font-size:.9rem; font-weight:600;
+cursor:pointer; transition:all .12s; -webkit-user-select:none; min-height:44px;
+}
+.tog:active { opacity:.7; transform:scale(.95); }
+.tog.on { background:var(–p1); border-color:var(–p1); color:var(–bg); font-weight:700; }
+.tog.on.p2c { background:var(–p2); border-color:var(–p2); }
+.tog.effet-style { color:var(–accent); border-color:#78350f; }
+.tog.effet-style.on { background:var(–accent); border-color:var(–accent); color:var(–bg); }
+
+.table-card { background:var(–card); border:1px solid var(–border); border-radius:var(–radius); padding:14px; display:flex; flex-direction:column; gap:10px; }
+.tt-wrap { display:flex; justify-content:center; }
+.tt-table {
+width:100%; max-width:440px; aspect-ratio:1.82;
+background:var(–green-table); border:3px solid #ffffff; border-radius:3px;
+position:relative; cursor:crosshair; touch-action:none;
+box-shadow:0 0 40px rgba(26,71,49,.8);
+}
+.tt-table .tnet { position:absolute; top:-4px; bottom:-4px; left:50%; width:3px; transform:translateX(-50%); background:#fff; }
+.tt-table .tmid { position:absolute; left:0; right:0; top:50%; height:1.5px; background:rgba(255,255,255,.35); }
+.tt-table .tside { position:absolute; left:0; right:0; height:1px; background:rgba(255,255,255,.12); }
+.tt-table .tside.t33 { top:33%; }
+.tt-table .tside.t66 { top:66%; }
+.marker-dot {
+position:absolute; width:18px; height:18px;
+background:var(–accent); border:2.5px solid #fff; border-radius:50%;
+transform:translate(-50%,-50%); pointer-events:none;
+box-shadow:0 0 12px var(–accent);
+animation:pop .2s ease;
+}
+@keyframes pop {
+0%   { transform:translate(-50%,-50%) scale(0); }
+70%  { transform:translate(-50%,-50%) scale(1.3); }
+100% { transform:translate(-50%,-50%) scale(1); }
+}
+.table-hint { font-size:.72rem; letter-spacing:1px; color:var(–muted); text-align:center; text-transform:uppercase; }
+.table-hint.placed { color:var(–p2); }
+
+.validate-bar { padding:12px 16px; border-top:1px solid var(–border); background:var(–surface); flex-shrink:0; }
+.validate-btn {
+width:100%; padding:18px; background:var(–green-table); border:2px solid var(–p2);
+border-radius:12px; color:var(–p2);
+font-family:‘Rajdhani’,sans-serif; font-size:1.1rem; font-weight:700;
+letter-spacing:3px; text-transform:uppercase; cursor:pointer; transition:all .15s; -webkit-user-select:none;
+}
+.validate-btn:active { background:var(–p2); color:var(–bg); transform:scale(.98); }
+
+/* ═══ SCREEN 3 — STATS ═══ */
+.stats-score-hero { background:var(–card); border:1px solid var(–border); border-radius:var(–radius); padding:20px; text-align:center; margin-bottom:14px; }
+.stat-section { background:var(–card); border:1px solid var(–border); border-radius:var(–radius); overflow:hidden; margin-bottom:12px; }
+.stat-section-hdr { padding:10px 14px; background:rgba(255,255,255,.02); border-bottom:1px solid var(–border); font-size:.62rem; letter-spacing:3px; text-transform:uppercase; color:var(–muted); }
+.stat-tbl { width:100%; border-collapse:collapse; }
+.stat-tbl th { padding:8px 10px; font-size:.62rem; letter-spacing:2px; text-transform:uppercase; color:var(–muted); font-weight:400; text-align:center; }
+.stat-tbl td { padding:8px 10px; text-align:center; border-top:1px solid var(–border); font-size:.9rem; }
+.stat-tbl td.cat { text-align:left; color:var(–soft); font-size:.82rem; }
+.stat-tbl td.v1 { color:var(–p1); font-family:‘Share Tech Mono’,monospace; font-weight:600; }
+.stat-tbl td.v2 { color:var(–p2); font-family:‘Share Tech Mono’,monospace; font-weight:600; }
+.pct { font-size:.7rem; color:var(–muted); display:block; }
+
+.mini-maps-row { display:flex; gap:16px; padding:14px; justify-content:center; }
+.mini-map-wrap { text-align:center; flex:1; max-width:200px; }
+.mini-map-lbl { font-size:.65rem; letter-spacing:2px; text-transform:uppercase; margin-bottom:8px; }
+.mini-map-lbl.p1 { color:var(–p1); }
+.mini-map-lbl.p2 { color:var(–p2); }
+.mini-map { width:100%; aspect-ratio:1.82; background:var(–green-table); border:2px solid #fff; border-radius:2px; position:relative; display:block; }
+.mini-map .mn { position:absolute; top:0; bottom:0; left:50%; width:2px; background:#fff; transform:translateX(-50%); }
+.mini-map .mm { position:absolute; left:0; right:0; top:50%; height:1px; background:rgba(255,255,255,.3); }
+.mini-dot { position:absolute; width:9px; height:9px; border-radius:50%; border:1.5px solid rgba(255,255,255,.7); transform:translate(-50%,-50%); opacity:.85; }
+.mini-dot.p1 { background:var(–p1); }
+.mini-dot.p2 { background:var(–p2); }
+
+.stats-btns { display:flex; gap:10px; padding:12px 16px; border-top:1px solid var(–border); background:var(–surface); flex-shrink:0; }
+.graphs-btn { flex:1; padding:16px; background:#1e3a5f; color:var(–p1); border:1.5px solid var(–p1d); border-radius:12px; font-family:‘Rajdhani’,sans-serif; font-size:.95rem; font-weight:700; letter-spacing:2px; text-transform:uppercase; cursor:pointer; transition:all .15s; }
+.graphs-btn:active { background:var(–p1); color:var(–bg); transform:scale(.96); }
+.reset-btn { flex:1; padding:16px; background:#3b1024; color:var(–danger); border:1.5px solid #7f1d33; border-radius:12px; font-family:‘Rajdhani’,sans-serif; font-size:.95rem; font-weight:700; letter-spacing:2px; text-transform:uppercase; cursor:pointer; }
+.reset-btn:active { transform:scale(.96); }
+
+/* MODAL */
+.modal-bg { display:none; position:fixed; inset:0; background:rgba(0,0,0,.8); z-index:900; align-items:center; justify-content:center; }
+.modal-bg.open { display:flex; }
+.modal { background:var(–card); border:1px solid var(–border); border-radius:20px; padding:28px 32px; max-width:400px; width:90%; }
+.modal h2 { font-size:1.3rem; letter-spacing:2px; margin-bottom:10px; color:var(–text); }
+.modal p { font-size:.9rem; color:var(–soft); margin-bottom:20px; line-height:1.5; }
+.modal-input {
+width:100%; padding:14px; background:var(–surface); border:1.5px solid var(–border);
+border-radius:10px; color:var(–text); font-family:‘Rajdhani’,sans-serif; font-size:1.1rem;
+margin-bottom:12px; outline:none;
+}
+.modal-input:focus { border-color:var(–p1); }
+.modal-input.p2f:focus { border-color:var(–p2); }
+.modal-btns { display:flex; gap:12px; margin-top:8px; }
+.modal-btn { flex:1; padding:16px; border-radius:10px; border:none; font-family:‘Rajdhani’,sans-serif; font-size:1rem; font-weight:700; cursor:pointer; letter-spacing:1px; }
+.modal-btn.cancel { background:var(–surface); color:var(–soft); }
+.modal-btn.confirm { background:var(–p1); color:var(–bg); }
+.modal-btn.confirm-end { background:var(–danger); color:#fff; }
+
+/* TOAST */
+.toast {
+position:fixed; bottom:40px; left:50%;
+transform:translateX(-50%) translateY(20px);
+background:var(–card); border:1.5px solid var(–p2);
+color:var(–p2); padding:12px 28px; border-radius:100px;
+font-size:.85rem; letter-spacing:1px; font-weight:600;
+opacity:0; transition:opacity .25s, transform .25s;
+pointer-events:none; z-index:9999; white-space:nowrap;
+}
+.toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+/* OFFLINE BANNER */
+.offline-banner {
+display:none; background:#78350f; color:#fbbf24;
+text-align:center; padding:6px; font-size:.72rem; letter-spacing:2px; text-transform:uppercase;
+flex-shrink:0;
+}
+.offline-banner.visible { display:block; }
+</style>
+
+</head>
+<body>
+<div id="app">
+
+<!-- Offline banner -->
+
+<div class="offline-banner" id="offline-banner">⚠ Mode hors-ligne — application fonctionnelle</div>
+
+<!-- ══ SCREEN 1: FICHE ══ -->
+
+<div id="s-main" class="screen active">
+  <div class="topbar">
+    <div style="width:44px"></div>
+    <span class="topbar-title">Fiche d'observation</span>
+    <div style="width:44px"></div>
+  </div>
+  <div class="content">
+    <div class="players-strip">
+      <div class="player-card p1">
+        <div class="player-orb p1"></div>
+        <span class="player-name p1" id="n1">Joueur 1</span>
+        <button class="edit-name-btn" onclick="openNameModal()" title="Modifier les noms">✏️</button>
+      </div>
+      <div class="player-card p2">
+        <div class="player-orb p2"></div>
+        <span class="player-name p2" id="n2">Joueur 2</span>
+      </div>
+    </div>
+
+```
+<div class="score-hero">
+  <div class="score-label">Score du match</div>
+  <div class="score-row">
+    <span class="score-num p1" id="sc1">0</span>
+    <span class="score-sep">/</span>
+    <span class="score-num p2" id="sc2">0</span>
+  </div>
+</div>
+
+<div class="point-btns">
+  <button class="point-btn p1" ontouchstart="" onclick="markPoint(1)">
+    <span class="emoji">🏓</span>
+    Point marqué
+    <small id="pn1">Joueur 1</small>
+  </button>
+  <button class="point-btn p2" ontouchstart="" onclick="markPoint(2)">
+    <span class="emoji">🏓</span>
+    Point marqué
+    <small id="pn2">Joueur 2</small>
+  </button>
+</div>
+```
+
+  </div>
+  <div class="action-bar">
+    <button class="action-btn btn-end" onclick="openEndModal()">✔ Fin du match</button>
+    <button class="action-btn btn-stats" onclick="goStats()">📊 Statistiques</button>
+  </div>
+</div>
+
+<!-- ══ SCREEN 2: SAISIR ══ -->
+
+<div id="s-saisir" class="screen">
+  <div class="topbar">
+    <button class="back-btn" onclick="goMain()">←</button>
+    <span class="topbar-title">Saisir les données</span>
+    <span class="saisir-player-tag" id="sp-label"></span>
+  </div>
+  <div class="content">
+    <div class="saisir-grid">
+      <div style="display:flex;flex-direction:column;gap:12px">
+
+```
+    <div class="group-card">
+      <div class="group-title">Comment le point a-t-il été marqué ?</div>
+      <div class="tog-row">
+        <button class="tog" data-g="how" data-v="intentionnel" onclick="tog(this)">Point intentionnel</button>
+        <div class="sub-sep">Faute de l'adversaire</div>
+        <button class="tog" data-g="how" data-v="faute_provoquee" onclick="tog(this)">Faute provoquée</button>
+        <button class="tog" data-g="how" data-v="faute_directe" onclick="tog(this)">Faute directe</button>
+      </div>
+    </div>
+
+    <div class="group-card">
+      <div class="group-title">Coup droit ou revers ?</div>
+      <div class="tog-row">
+        <button class="tog" data-g="side" data-v="coup_droit" onclick="tog(this)">Coup droit</button>
+        <button class="tog" data-g="side" data-v="revers" onclick="tog(this)">Revers</button>
+      </div>
+    </div>
+
+    <div class="group-card">
+      <div class="group-title">Type de coup réalisé pour marquer</div>
+      <div class="tog-row">
+        <button class="tog" data-g="type" data-v="placee" onclick="tog(this)">Placée</button>
+        <button class="tog" data-g="type" data-v="rapide" onclick="tog(this)">Rapide</button>
+        <button class="tog" data-g="type" data-v="smash" onclick="tog(this)">Smash</button>
+        <button class="tog" data-g="type" data-v="pivot" onclick="tog(this)">Pivot</button>
+        <div class="sub-sep">Avec effet</div>
+        <button class="tog effet-style" data-g="type" data-v="avec_effet" onclick="tog(this)">Avec Effet</button>
+        <button class="tog" data-g="type" data-v="coupe" onclick="tog(this)">Coupé</button>
+        <button class="tog" data-g="type" data-v="lifte" onclick="tog(this)">Lifté</button>
+        <button class="tog" data-g="type" data-v="lateral" onclick="tog(this)">Latéral</button>
+      </div>
+    </div>
+
+    <div class="group-card">
+      <div class="group-title">Nombre d'échanges pour marquer le point</div>
+      <div class="tog-row">
+        <button class="tog" data-g="exch" data-v="service" onclick="tog(this)">Au service</button>
+        <button class="tog" data-g="exch" data-v="1" onclick="tog(this)">1</button>
+        <button class="tog" data-g="exch" data-v="2" onclick="tog(this)">2</button>
+        <button class="tog" data-g="exch" data-v="3" onclick="tog(this)">3</button>
+        <button class="tog" data-g="exch" data-v="4+" onclick="tog(this)">4 +</button>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="table-card">
+    <div class="group-title">Localisation du dernier rebond</div>
+    <div class="tt-wrap">
+      <div class="tt-table" id="tbl" ontouchend="tableTouch(event)" onclick="tableClick(event)">
+        <div class="tnet"></div>
+        <div class="tmid"></div>
+        <div class="tside t33"></div>
+        <div class="tside t66"></div>
+      </div>
+    </div>
+    <div class="table-hint" id="tbl-hint">Toucher la table pour placer le rebond</div>
+  </div>
+</div>
+```
+
+  </div>
+  <div class="validate-bar">
+    <button class="validate-btn" onclick="validatePoint()">✔ Je valide !</button>
+  </div>
+</div>
+
+<!-- ══ SCREEN 3: STATS ══ -->
+
+<div id="s-stats" class="screen">
+  <div class="topbar">
+    <button class="back-btn" onclick="goMain()">←</button>
+    <span class="topbar-title">Statistiques</span>
+    <div style="width:44px"></div>
+  </div>
+  <div class="content">
+    <div class="stats-score-hero">
+      <div class="score-label">Score</div>
+      <div class="score-row">
+        <span class="score-num p1" id="st-s1">0</span>
+        <span class="score-sep">/</span>
+        <span class="score-num p2" id="st-s2">0</span>
+      </div>
+    </div>
+
+```
+<div class="stat-section">
+  <div class="stat-section-hdr">Points marqués sur</div>
+  <table class="stat-tbl">
+    <thead><tr><th></th><th id="sth1" style="color:var(--p1)">J1</th><th id="sth2" style="color:var(--p2)">J2</th></tr></thead>
+    <tbody id="st-pts"></tbody>
+  </table>
+</div>
+
+<div class="stat-section">
+  <div class="stat-section-hdr">Type de coup</div>
+  <table class="stat-tbl">
+    <thead><tr><th></th><th style="color:var(--p1)">J1</th><th style="color:var(--p2)">J2</th></tr></thead>
+    <tbody id="st-type"></tbody>
+  </table>
+</div>
+
+<div class="stat-section">
+  <div class="stat-section-hdr">Nombre d'échanges avant de marquer</div>
+  <table class="stat-tbl">
+    <thead><tr><th></th><th style="color:var(--p1)">J1</th><th style="color:var(--p2)">J2</th></tr></thead>
+    <tbody id="st-exch"></tbody>
+  </table>
+</div>
+
+<div class="stat-section">
+  <div class="stat-section-hdr">Localisation des rebonds</div>
+  <div class="mini-maps-row">
+    <div class="mini-map-wrap">
+      <div class="mini-map-lbl p1" id="ml1">Joueur 1</div>
+      <div class="mini-map" id="mm1"><div class="mn"></div><div class="mm"></div></div>
+    </div>
+    <div class="mini-map-wrap">
+      <div class="mini-map-lbl p2" id="ml2">Joueur 2</div>
+      <div class="mini-map" id="mm2"><div class="mn"></div><div class="mm"></div></div>
+    </div>
+  </div>
+</div>
+```
+
+  </div>
+  <div class="stats-btns">
+    <button class="graphs-btn" onclick="toast('Graphes bientôt disponibles 📈')">📊 Graphes</button>
+    <button class="reset-btn" onclick="openEndModal()">🔄 Nouveau match</button>
+  </div>
+</div>
+
+</div><!-- /app -->
+
+<!-- ══ MODAL NOMS ══ -->
+
+<div class="modal-bg" id="modal-names">
+  <div class="modal">
+    <h2>✏️ Noms des joueurs</h2>
+    <p>Personnalisez les noms pour ce match</p>
+    <input class="modal-input" id="input-n1" type="text" placeholder="Joueur 1" maxlength="20">
+    <input class="modal-input p2f" id="input-n2" type="text" placeholder="Joueur 2" maxlength="20">
+    <div class="modal-btns">
+      <button class="modal-btn cancel" onclick="closeModals()">Annuler</button>
+      <button class="modal-btn confirm" onclick="saveNames()">Valider</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL FIN ══ -->
+
+<div class="modal-bg" id="modal-end">
+  <div class="modal">
+    <h2>Fin du match</h2>
+    <p id="modal-end-msg"></p>
+    <div class="modal-btns">
+      <button class="modal-btn cancel" onclick="closeModals()">Annuler</button>
+      <button class="modal-btn confirm-end" onclick="confirmEnd()">Nouveau match</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast-el"></div>
+
+<script>
+// ─── STATE ───
+const S = {
+  score: [0, 0],
+  names: ['Joueur 1', 'Joueur 2'],
+  currentPlayer: 1,
+  markerPos: null,
+  sel: { how:null, side:null, type:null, exch:null },
+  points: [],
+};
+
+// ─── SCREENS ───
+function show(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function goMain() { show('s-main'); }
+function goStats() { renderStats(); show('s-stats'); }
+
+// ─── NAMES ───
+function openNameModal() {
+  document.getElementById('input-n1').value = S.names[0];
+  document.getElementById('input-n2').value = S.names[1];
+  document.getElementById('modal-names').classList.add('open');
+  setTimeout(() => document.getElementById('input-n1').focus(), 100);
+}
+function saveNames() {
+  const v1 = document.getElementById('input-n1').value.trim();
+  const v2 = document.getElementById('input-n2').value.trim();
+  S.names[0] = v1 || 'Joueur 1';
+  S.names[1] = v2 || 'Joueur 2';
+  updateAll();
+  closeModals();
+  toast('Noms mis à jour ✓');
+}
+function updateAll() {
+  document.getElementById('n1').textContent = S.names[0];
+  document.getElementById('n2').textContent = S.names[1];
+  document.getElementById('pn1').textContent = S.names[0];
+  document.getElementById('pn2').textContent = S.names[1];
+  document.getElementById('sc1').textContent = S.score[0];
+  document.getElementById('sc2').textContent = S.score[1];
+}
+
+// ─── MARK POINT ───
+function markPoint(p) {
+  S.currentPlayer = p;
+  S.markerPos = null;
+  S.sel = { how:null, side:null, type:null, exch:null };
+  document.querySelectorAll('.tog').forEach(b => b.classList.remove('on','p2c'));
+  const tbl = document.getElementById('tbl');
+  tbl.querySelectorAll('.marker-dot').forEach(d => d.remove());
+  const hint = document.getElementById('tbl-hint');
+  hint.textContent = 'Toucher la table pour placer le rebond';
+  hint.className = 'table-hint';
+  const lbl = document.getElementById('sp-label');
+  lbl.textContent = S.names[p - 1];
+  lbl.style.color = p === 1 ? 'var(--p1)' : 'var(--p2)';
+  show('s-saisir');
+}
+
+// ─── TOGGLES ───
+function tog(btn) {
+  const g = btn.dataset.g;
+  document.querySelectorAll(`.tog[data-g="${g}"]`).forEach(b => b.classList.remove('on','p2c'));
+  btn.classList.add('on');
+  if (S.currentPlayer === 2) btn.classList.add('p2c');
+  S.sel[g] = btn.dataset.v;
+}
+
+// ─── TABLE ───
+function placeOnTable(cx, cy, elem) {
+  const rect = elem.getBoundingClientRect();
+  const x = Math.max(1, Math.min(99, ((cx - rect.left) / rect.width) * 100));
+  const y = Math.max(1, Math.min(99, ((cy - rect.top)  / rect.height) * 100));
+  S.markerPos = { x, y };
+  let dot = elem.querySelector('.marker-dot');
+  if (!dot) { dot = document.createElement('div'); dot.className = 'marker-dot'; elem.appendChild(dot); }
+  dot.style.left = x + '%';
+  dot.style.top  = y + '%';
+  const hint = document.getElementById('tbl-hint');
+  hint.textContent = '✓ Rebond positionné';
+  hint.className = 'table-hint placed';
+}
+function tableClick(e) { placeOnTable(e.clientX, e.clientY, document.getElementById('tbl')); }
+function tableTouch(e) {
+  e.preventDefault();
+  const t = e.changedTouches[0];
+  placeOnTable(t.clientX, t.clientY, document.getElementById('tbl'));
+}
+
+// ─── VALIDATE ───
+function validatePoint() {
+  const p = S.currentPlayer;
+  S.score[p - 1]++;
+  S.points.push({ player:p, ...S.sel, pos:S.markerPos });
+  updateAll();
+  goMain();
+  toast(`Point pour ${S.names[p - 1]} ! 🏓`);
+}
+
+// ─── MODALS ───
+function closeModals() {
+  document.querySelectorAll('.modal-bg').forEach(m => m.classList.remove('open'));
+}
+function openEndModal() {
+  const w = S.score[0] > S.score[1] ? S.names[0] : S.score[1] > S.score[0] ? S.names[1] : null;
+  document.getElementById('modal-end-msg').textContent = w
+    ? `${w} remporte le match ${S.score[0]} / ${S.score[1]}. Commencer un nouveau match ?`
+    : `Match nul ${S.score[0]} / ${S.score[1]}. Commencer un nouveau match ?`;
+  document.getElementById('modal-end').classList.add('open');
+}
+function confirmEnd() {
+  S.score = [0, 0]; S.points = [];
+  updateAll(); closeModals(); goMain();
+  toast('Nouveau match démarré 🏓');
+}
+
+// ─── STATS ───
+function cnt(p, f, v) { return S.points.filter(pt => pt.player === p && pt[f] === v).length; }
+function pct(n, tot)  { return tot ? Math.round(n/tot*100)+' %' : '0 %'; }
+
+function fillTable(tbodyId, rows) {
+  const tb = document.getElementById(tbodyId); tb.innerHTML = '';
+  const t1 = S.score[0], t2 = S.score[1];
+  rows.forEach(([lbl, f, v]) => {
+    const n1 = cnt(1,f,v), n2 = cnt(2,f,v);
+    tb.innerHTML += `<tr>
+      <td class="cat">${lbl}</td>
+      <td class="v1">${n1}<span class="pct">${pct(n1,t1)}</span></td>
+      <td class="v2">${n2}<span class="pct">${pct(n2,t2)}</span></td>
+    </tr>`;
+  });
+}
+
+function renderStats() {
+  document.getElementById('st-s1').textContent = S.score[0];
+  document.getElementById('st-s2').textContent = S.score[1];
+  document.getElementById('sth1').textContent = S.names[0];
+  document.getElementById('sth2').textContent = S.names[1];
+  document.getElementById('ml1').textContent  = S.names[0];
+  document.getElementById('ml2').textContent  = S.names[1];
+
+  fillTable('st-pts', [
+    ['Point Intentionnel','how','intentionnel'],
+    ['Faute provoquée','how','faute_provoquee'],
+    ['Faute directe','how','faute_directe'],
+    ['Coup droit','side','coup_droit'],
+    ['Revers','side','revers'],
+  ]);
+  fillTable('st-type', [
+    ['Placée','type','placee'],['Rapide','type','rapide'],['Smash','type','smash'],
+    ['Pivot','type','pivot'],['Coupé','type','coupe'],['Lifté','type','lifte'],
+    ['Latéral','type','lateral'],['Avec Effet','type','avec_effet'],
+  ]);
+  fillTable('st-exch', [
+    ['Au service','exch','service'],['1 échange','exch','1'],['2 échanges','exch','2'],
+    ['3 échanges','exch','3'],['4 échanges et +','exch','4+'],
+  ]);
+
+  ['mm1','mm2'].forEach((id, i) => {
+    const map = document.getElementById(id);
+    map.querySelectorAll('.mini-dot').forEach(d => d.remove());
+    S.points.filter(pt => pt.player === i+1 && pt.pos).forEach(pt => {
+      const d = document.createElement('div');
+      d.className = 'mini-dot p'+(i+1);
+      d.style.left = pt.pos.x+'%';
+      d.style.top  = pt.pos.y+'%';
+      map.appendChild(d);
+    });
+  });
+}
+
+// ─── TOAST ───
+function toast(msg) {
+  const el = document.getElementById('toast-el');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+// ─── OFFLINE DETECTION ───
+function updateOnlineStatus() {
+  document.getElementById('offline-banner').classList.toggle('visible', !navigator.onLine);
+}
+window.addEventListener('online',  updateOnlineStatus);
+window.addEventListener('offline', updateOnlineStatus);
+updateOnlineStatus();
+
+// ─── PREVENT DOUBLE-TAP ZOOM ───
+let lastTap = 0;
+document.addEventListener('touchend', e => {
+  const now = Date.now();
+  if (now - lastTap < 300) e.preventDefault();
+  lastTap = now;
+}, { passive: false });
+
+// ─── SERVICE WORKER (inline) ───
+// Inline SW via blob pour fonctionner sans serveur
+if ('serviceWorker' in navigator) {
+  const swCode = `
+    const CACHE = 'tt-observe-v1';
+    const FONTS = [
+      'https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap'
+    ];
+    self.addEventListener('install', e => {
+      e.waitUntil(
+        caches.open(CACHE).then(c => c.addAll(FONTS).catch(()=>{}))
+      );
+      self.skipWaiting();
+    });
+    self.addEventListener('activate', e => {
+      e.waitUntil(clients.claim());
+    });
+    self.addEventListener('fetch', e => {
+      e.respondWith(
+        caches.match(e.request).then(r => r || fetch(e.request).then(res => {
+          if (res.ok) {
+            const clone = res.clone();
+            caches.open(CACHE).then(c => c.put(e.request, clone));
+          }
+          return res;
+        }).catch(() => caches.match(e.request)))
+      );
+    });
+  `;
+  const blob = new Blob([swCode], { type: 'application/javascript' });
+  const swUrl = URL.createObjectURL(blob);
+  navigator.serviceWorker.register(swUrl).catch(() => {});
+}
+
+// ─── INIT ───
+updateAll();
+</script>
+
+</body>
+</html>
